@@ -1,0 +1,27 @@
+name: Buat APK
+on: [push, workflow_dispatch]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: unzip -o editor.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - run: rustup target add aarch64-linux-android armv7-linux-androideabi
+      - run: cargo install cargo-ndk --locked
+      - name: Build Rust
+        working-directory: rust
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          cargo ndk -t arm64-v8a -t armeabi-v7a -P 26 -o ../app/src/main/jniLibs build --release
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: editor-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
